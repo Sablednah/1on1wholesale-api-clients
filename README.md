@@ -319,13 +319,14 @@ Rejected (plain text, still HTTP 200):
 | `Fatal error: API Key incorect` | wrong `key` for that email |
 | `Fatal error: Order items empty or missing` | no `<orderitem>` elements |
 | `Fatal error: Duplicate order. Order … already processed.` | that `orderno` already exists on your account - nothing new was created. Look it up in the feed by `importorderref`. |
+| `Fatal error: Duplicate order. Order … already processed. Another request for this order is still being imported as order N; do not resend it. …` | the same `orderno` arrived while your first request was still running (e.g. a retry after a timeout). Only the first creates an order; `as order N` appears once it exists. Check the feed for the result; if the first is rejected (e.g. out of stock) you can send it again. |
 | `Fatal error: Order not created.` | save failed - retry once, then contact us with the XML |
 
 The clients raise `Net1on1ApiException` / `Net1on1ApiError` for these, and a transport exception for network / HTTP failures. A created-vs-not-created result is **not** an exception: check `success` / `order_id`.
 
 ### Rules
 
-- One order per request. `orderno` is your idempotency key - retrying after a timeout is safe.
+- One order per request. `orderno` is your idempotency key - retrying after a timeout is safe, even while the first attempt is still being processed: only one order is ever created.
 - All-or-nothing: an out-of-stock line rejects the whole order.
 - Unknown SKUs reject the order unless `ignore_non_net1on1` is `1`; an order where every line is unknown is rejected either way.
 - New orders arrive as *Pending*. Accounts with credit terms move to *Processing* automatically; otherwise payment is processed on your usual terms first.
